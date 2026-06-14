@@ -9,20 +9,23 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { fetchStationById } from '@/lib/openchargemap';
 import { useFavorites } from '@/hooks/use-favorites';
+import { useChargingSession } from '@/hooks/use-charging-session';
 import type { Station } from '@/types/database';
 
 export default function StationDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
   const [station, setStation] = useState<Station | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { activeSession, startCharging, submitting } = useChargingSession();
   const [favLoading, setFavLoading] = useState(false);
 
   useEffect(() => {
@@ -76,6 +79,24 @@ export default function StationDetailScreen() {
       Linking.openURL(
         `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`
       );
+    }
+  }
+
+  async function handleStartCharging() {
+    if (!station) return;
+    if (activeSession) {
+      router.push(`/session/${activeSession.id}` as any);
+      return;
+    }
+    try {
+      const session = await startCharging(
+        station.id,
+        station.name,
+        `${station.address}${station.town ? `, ${station.town}` : ''}`
+      );
+      router.push(`/session/${session.id}` as any);
+    } catch (err: any) {
+      console.error(err);
     }
   }
 
@@ -212,6 +233,22 @@ export default function StationDetailScreen() {
               Usage: {station.usageType}
               {station.isPayAtLocation ? ' (Pay at location)' : ''}
             </ThemedText>
+          )}
+
+          {station.isOperational && (
+            <TouchableOpacity
+              style={[styles.chargeButton, submitting && styles.chargeButtonDisabled]}
+              onPress={handleStartCharging}
+              disabled={submitting}
+            >
+              {submitting ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <ThemedText style={styles.chargeButtonText}>
+                  {activeSession ? 'Resume Charging' : 'Start Charging'}
+                </ThemedText>
+              )}
+            </TouchableOpacity>
           )}
 
           <View style={styles.actions}>
@@ -372,5 +409,19 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
     marginTop: Spacing.one,
+  },
+  chargeButton: {
+    backgroundColor: '#22c55e',
+    paddingVertical: 16,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  chargeButtonDisabled: {
+    opacity: 0.6,
+  },
+  chargeButtonText: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 16,
   },
 });

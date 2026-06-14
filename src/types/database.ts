@@ -117,6 +117,23 @@ export interface Favorite {
   created_at: string;
 }
 
+export interface ChargingSession {
+  id: string;
+  user_id: string;
+  station_id: number;
+  station_name: string | null;
+  station_address: string | null;
+  status: 'started' | 'charging' | 'stopped' | 'completed';
+  start_time: string;
+  end_time: string | null;
+  energy_kwh: number | null;
+  rate_per_kwh: number;
+  total_cost: number | null;
+  payment_status: 'unpaid' | 'paid';
+  payment_ref: string | null;
+  created_at: string;
+}
+
 export interface Database {
   public: {
     Tables: {
@@ -124,6 +141,11 @@ export interface Database {
         Row: Favorite;
         Insert: Omit<Favorite, 'id' | 'created_at'>;
         Update: Partial<Omit<Favorite, 'id'>>;
+      };
+      charging_sessions: {
+        Row: ChargingSession;
+        Insert: Partial<ChargingSession>;
+        Update: Partial<ChargingSession>;
       };
     };
   };

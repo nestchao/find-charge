@@ -40,6 +40,8 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="station/[id]" />
+          <Stack.Screen name="session/[id]" />
+          <Stack.Screen name="payment/[sessionId]" />
         </Stack>
       ) : (
         <Stack screenOptions={{ headerShown: false }}>
